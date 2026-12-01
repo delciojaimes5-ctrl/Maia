@@ -15,6 +15,21 @@ PASTA_AUDIO = RAIZ / "static" / "audio"
 LIMITE_PALAVRAS = 100
 
 
+async def tentar_gerar_audio(texto, caminho):
+    """
+    Gera o audio, mas nunca faz falhar a resposta.
+
+    Na nuvem o servico de voz recusa pedidos de servidores (403); quando isso
+    acontece devolvemos None e e o browser que le o texto.
+    """
+
+    try:
+        await gerar_audio(texto, str(caminho))
+        return caminho.name
+    except Exception:
+        return None
+
+
 def criar_caminho_audio():
     """Cria um nome único para cada ficheiro de áudio."""
 
@@ -65,12 +80,12 @@ async def cumprimentar(nome=None, conhecido=False):
 
     caminho = criar_caminho_audio()
 
-    await gerar_audio(frase, str(caminho))
+    ficheiro = await tentar_gerar_audio(frase, caminho)
 
     return {
         "mensagem": frase,
         "audio": str(caminho),
-        "ficheiro": caminho.name
+        "ficheiro": ficheiro
     }
 
 
@@ -347,14 +362,14 @@ async def processar_audio(
     # 8. Gerar áudio
     caminho = criar_caminho_audio()
 
-    await gerar_audio(texto_para_falar, str(caminho))
+    ficheiro = await tentar_gerar_audio(texto_para_falar, caminho)
 
     return {
         "texto_usuario": texto_usuario,
         "resposta": resposta,
         "texto_para_falar": texto_para_falar,
         "audio": str(caminho),
-        "ficheiro": caminho.name,
+        "ficheiro": ficheiro,
         "historico": mensagens,
         "comando_pendente": pendente
     }

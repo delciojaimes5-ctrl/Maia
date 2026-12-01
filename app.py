@@ -561,9 +561,9 @@ async def api_maiia_cumprimentar():
 
         return jsonify({
             "mensagem": resultado["mensagem"],
-            "audio_url": url_for(
-                "audio_maiia",
-                ficheiro=resultado["ficheiro"]
+            "audio_url": (
+                url_for("audio_maiia", ficheiro=resultado["ficheiro"])
+                if resultado.get("ficheiro") else None
             )
         }), 200
 
@@ -656,9 +656,9 @@ async def api_maiia_conversar():
         return jsonify({
             "texto_usuario": resultado["texto_usuario"],
             "resposta": resultado["resposta"],
-            "audio_url": url_for(
-                "audio_maiia",
-                ficheiro=resultado["ficheiro"]
+            "audio_url": (
+                url_for("audio_maiia", ficheiro=resultado["ficheiro"])
+                if resultado.get("ficheiro") else None
             )
         }), 200
 

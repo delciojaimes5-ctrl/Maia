@@ -553,7 +553,76 @@
     // REPRODUZIR ÁUDIO DA MAIIA
     // =====================================================
 
-    async function reproduzirAudio(url) {
+    // =====================================================
+    // FALAR NO BROWSER (recurso)
+    // O servidor na nuvem não consegue gerar voz (o serviço
+    // edge-tts recusa pedidos de servidores), por isso quando o
+    // áudio não vem, é o próprio browser que lê a resposta.
+    // =====================================================
+
+    function falarNoBrowser(texto) {
+
+        if (!texto) {
+            return Promise.resolve();
+        }
+
+        if (!("speechSynthesis" in window)) {
+            mostrarEstadoMaiia("Resposta concluída. Podes falar novamente.");
+            return Promise.resolve();
+        }
+
+        return new Promise((resolve) => {
+
+            window.speechSynthesis.cancel();
+
+            const fala = new SpeechSynthesisUtterance(texto);
+
+            fala.lang = "pt-PT";
+            fala.rate = 1;
+            fala.pitch = 1;
+
+            const vozes = window.speechSynthesis.getVoices();
+
+            const portuguesa = vozes.find(
+                (v) => v.lang && v.lang.toLowerCase().startsWith("pt")
+            );
+
+            if (portuguesa) {
+                fala.voice = portuguesa;
+            }
+
+            mostrarEstadoMaiia("Maiia está a falar...");
+
+            fala.onend = () => {
+
+                mostrarEstadoMaiia(
+                    "Resposta concluída. Podes falar novamente."
+                );
+
+                resolve();
+
+            };
+
+            fala.onerror = () => {
+
+                mostrarEstadoMaiia("Resposta concluída. Podes falar novamente.");
+                resolve();
+
+            };
+
+            window.speechSynthesis.speak(fala);
+
+        });
+
+    }
+
+
+    async function reproduzirAudio(url, texto) {
+
+        // Sem áudio do servidor: fala já no browser.
+        if (!url) {
+            return falarNoBrowser(texto);
+        }
 
         audioMaiia.pause();
 
@@ -584,9 +653,9 @@
 
             audioMaiia.play().catch(() => {
 
-                mostrarEstadoMaiia(
-                    "Carrega no botão de reprodução para ouvir a Maiia."
-                );
+                // O ficheiro não abriu (o servidor não conseguiu gerar voz):
+                // fala-se no browser em vez de pedir um clique.
+                falarNoBrowser(texto).then(resolve);
 
             });
 
@@ -624,7 +693,7 @@
 
             mostrarEstadoMaiia(dados.mensagem);
 
-            await reproduzirAudio(dados.audio_url);
+            await reproduzirAudio(dados.audio_url, dados.mensagem);
 
         } catch (erro) {
 
@@ -1122,7 +1191,7 @@
 
             mensagemMaiia.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
-            await reproduzirAudio(dadosResposta.audio_url);
+            await reproduzirAudio(dadosResposta.audio_url, dadosResposta.resposta);
 
         } catch (erro) {
 
