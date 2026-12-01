@@ -143,6 +143,21 @@ def gerar_resposta(mensagens):
         conteudo = resposta.choices[0].message.content
 
         if not conteudo:
+            # Acontece o modelo gastar o orçamento a "pensar" e devolver vazio.
+            # Segunda tentativa, com menos esforço de raciocínio e mais margem.
+            try:
+                resposta = obter_cliente().chat.completions.create(
+                    model=MODELO,
+                    messages=historico,
+                    max_completion_tokens=1500,
+                    temperature=0.7,
+                    reasoning_effort="low"
+                )
+                conteudo = resposta.choices[0].message.content
+            except Exception:
+                conteudo = None
+
+        if not conteudo:
             raise RuntimeError(
                 "A Maiia não recebeu uma resposta textual."
             )
