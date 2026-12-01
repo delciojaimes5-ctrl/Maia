@@ -29,7 +29,7 @@ lhes chega.
 
 ```bash
 fly auth login
-fly launch --no-deploy --name maia-api --region jnb
+fly launch --no-deploy --name maia-yl2ska --region jnb
 fly secrets set \
   DB_URL="postgresql://..." \
   SUPABASE_URL="https://xxxx.supabase.co" \
@@ -41,7 +41,7 @@ fly deploy
 
 O Fly pede um cartão de crédito no registo, mesmo no plano gratuito.
 
-Verificar: `curl https://maia-api.fly.dev/saude` → `{"estado":"ok","modo":"nuvem"}`
+Verificar: `curl https://maia-yl2ska.fly.dev/saude` → `{"estado":"ok","modo":"nuvem"}`
 
 ## 3. Vercel — o site
 
@@ -91,5 +91,5 @@ Tudo o resto — schema, Dockerfile, `fly.toml`, migração do MySQL, painel —
   `painel/index.html` ainda não os mostra.
 - **Cadastro de novos rostos** — as páginas `cadastro.html` e `registo_facial.html`
   continuam a ser Jinja, por isso o registo faz-se no Fly
-  (`https://maia-api.fly.dev/cadastro`), não no site da Vercel.
+  (`https://maia-yl2ska.fly.dev/cadastro`), não no site da Vercel.
 - **Áudio no Storage** — hoje regenera; se quiseres guardar, é o passo seguinte.

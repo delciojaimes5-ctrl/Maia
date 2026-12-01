@@ -13,12 +13,29 @@ load_dotenv()
 API_KEY = os.getenv("GROQ_API_KEY")
 MODELO = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 
-if not API_KEY:
-    raise RuntimeError(
-        "GROQ_API_KEY não foi encontrada no ficheiro .env"
-    )
+_cliente = None
 
-cliente = Groq(api_key=API_KEY)
+
+def obter_cliente():
+    """
+    Cliente Groq criado à primeira utilização.
+
+    Criado aqui e não no import, para a API poder arrancar (login facial,
+    lâmpadas) mesmo sem a chave configurada; sem ela só a conversa falha.
+    """
+
+    global _cliente
+
+    if _cliente is None:
+
+        if not API_KEY:
+            raise RuntimeError(
+                "GROQ_API_KEY não foi encontrada nas variáveis de ambiente."
+            )
+
+        _cliente = Groq(api_key=API_KEY)
+
+    return _cliente
 
 
 # =====================================================
@@ -116,7 +133,7 @@ def gerar_resposta(mensagens):
 
     try:
 
-        resposta = cliente.chat.completions.create(
+        resposta = obter_cliente().chat.completions.create(
             model=MODELO,
             messages=historico,
             max_completion_tokens=700,

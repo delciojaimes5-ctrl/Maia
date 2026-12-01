@@ -1,6 +1,6 @@
 # Configuração do Fly.io para a Maiia
-# Antes do primeiro deploy: fly launch --no-deploy  (ou fly apps create maia-api)
-app = "maia-api"
+# App já criada na conta: maia-yl2ska
+app = "maia-yl2ska"
 primary_region = "jnb"   # Joanesburgo — a região mais próxima de Luanda
 
 [build]
