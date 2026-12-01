@@ -368,6 +368,10 @@
     // o botão "Falar com Maiia" fica desactivado.
     let ocupado = false;
 
+    // O cumprimento é de início de sessão: uma vez, não a cada vez
+    // que o rosto volta a aparecer à câmara.
+    let jaCumprimentou = false;
+
     const INTERVALO_RECONHECIMENTO = 2000;
     const TEMPO_RESET_IDENTIDADE = 5000;
 
@@ -715,11 +719,17 @@
 
     async function verificarCumprimento(chaveIdentidade) {
 
+        // Já houve cumprimento nesta sessão: não repete.
+        if (jaCumprimentou) {
+            return;
+        }
+
         if (ultimaIdentidade === chaveIdentidade) {
             return;
         }
 
         ultimaIdentidade = chaveIdentidade;
+        jaCumprimentou = true;
 
         await cumprimentarMaiia();
 
@@ -989,6 +999,7 @@
 
             ultimaIdentidade = null;
             ultimoMomentoSemRosto = null;
+            jaCumprimentou = false;
 
             // Primeira análise.
             await analisarRosto();
@@ -1277,6 +1288,10 @@
         );
 
         estadoCamera.textContent = "Câmara desligada.";
+
+        // Sessão terminada: a próxima entrada volta a cumprimentar.
+        jaCumprimentou = false;
+        ultimaIdentidade = null;
 
         try {
 
