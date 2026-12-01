@@ -225,7 +225,7 @@ btnRegistar.addEventListener("click", async () => {
                     stream.getTracks().forEach(track => track.stop());
                 }
 
-                window.location.href = resultado.redirecionar;
+                window.location.href = resultado.redirect || "/login";
 
             } else {
 

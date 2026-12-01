@@ -442,7 +442,7 @@ def registar_rosto():
         return jsonify({
             "sucesso": True,
             "mensagem": "Rosto registado com sucesso.",
-            "redirect": url_for("sucesso")
+            "redirect": url_for("login")
         }), 200
 
     except ValueError as erro:
