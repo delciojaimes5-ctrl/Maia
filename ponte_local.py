@@ -26,6 +26,29 @@ from banco.conexao import obter_conexao
 from dispositivos.arduino import Arduino
 
 
+def listar_portas():
+    """Devolve as portas serie que o sistema ve, para ajudar a escolher."""
+
+    try:
+        from serial.tools import list_ports
+
+        return [f"{p.device} ({p.description})" for p in list_ports.comports()]
+
+    except Exception:
+        return []
+
+
+def mostrar_portas():
+    portas = listar_portas()
+
+    if portas:
+        print("[ponte] portas que o sistema ve:")
+        for porta in portas:
+            print(f"[ponte]   {porta}")
+    else:
+        print("[ponte] nenhuma porta serie encontrada — o Arduino esta ligado?")
+
+
 def pegar_comando(cursor):
     """Reserva o comando pendente mais antigo (saltando os que outro processo pegou)."""
 
@@ -65,6 +88,7 @@ def main():
 
     print(f"[ponte] Arduino em {argumentos.porta}. A espera de comandos do site...")
     print("[ponte] Ctrl+C para parar.")
+    mostrar_portas()
 
     conexao = None
     cursor = None
@@ -97,12 +121,14 @@ def main():
             except Exception as erro:
                 fechar_comando(conexao, cursor, comando_id, "erro", str(erro)[:300])
                 print(f"[ponte] falhou: {erro}")
+                mostrar_portas()
 
         except KeyboardInterrupt:
             break
 
         except Exception as erro:
-            print(f"[ponte] sem ligacao, a tentar de novo: {erro}")
+            print(f"[ponte] sem ligacao: {erro}")
+            print("[ponte] confirma a linha DB_URL no .env (a mesma connection string do Supabase).")
             try:
                 if cursor is not None:
                     cursor.close()
