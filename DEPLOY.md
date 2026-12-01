@@ -75,8 +75,8 @@ Tudo o resto — schema, Dockerfile, `fly.toml`, migração do MySQL, painel —
 - **Comandos das lâmpadas.** Com `MODO_NUVEM=1`, `POST /api/lampadas` escreve um
   registo na tabela `comandos` e devolve o id. Sem essa variável, continua a ir
   pela porta série como antes.
-- **Quem executa o comando.** No PC, um pequeno listener lê os comandos
-  pendentes e chama `arduino.enviar_comando`. Mais tarde é o ESP32 que faz isso.
+- **Quem executa o comando.** `ponte_local.py` no PC (USB) ou o ESP32 (WiFi +
+  série para o Uno), ambos a ler a mesma tabela `comandos`.
 - **Áudio.** `static/audio` no Fly é efémero: os ficheiros regeneram-se a cada
   máquina acordada. Se quiseres histórico de áudio, o passo seguinte é mandá-los
   para o Storage do Supabase.
@@ -85,8 +85,9 @@ Tudo o resto — schema, Dockerfile, `fly.toml`, migração do MySQL, painel —
 
 - **Firmware do ESP32** — é o próximo passo: WiFi + Realtime na tabela
   `comandos`, e UART para o Arduino Uno.
-- **Listener local** — enquanto não houver ESP32, falta o pequeno programa no PC
-  que lê os comandos pendentes e chama `arduino.enviar_comando`.
+- ~~Listener local~~ — feito: `ponte_local.py`, na raiz do repo. Corre no PC onde
+  o Arduino está ligado e leva os comandos do Supabase à porta USB
+  (`python ponte_local.py --porta COM3`).
 - **Histórico no painel** — `GET /api/estado` já devolve os últimos comandos; o
   `painel/index.html` ainda não os mostra.
 - **Cadastro de novos rostos** — as páginas `cadastro.html` e `registo_facial.html`
