@@ -134,6 +134,23 @@
             font-size: 14px;
         }
 
+        .controlos-lampadas {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .controlos-lampadas button {
+            margin: 0;
+        }
+
+        #estadoLampadas {
+            min-height: 1.5em;
+            margin-top: 10px;
+            overflow-wrap: anywhere;
+        }
+
         #estadoMaiia {
             margin-top: 12px;
             font-size: 14px;
@@ -246,6 +263,23 @@
             Falar com Maiia
         </button>
 
+        <div class="controlos-lampadas">
+            <button id="lampada1" class="botao-lampada" disabled>
+                Lâmpada 1 — Estado desconhecido
+            </button>
+            <button id="lampada2" class="botao-lampada" disabled>
+                Lâmpada 2 — Estado desconhecido
+            </button>
+            <button id="lampada3" class="botao-lampada" disabled>
+                Lâmpada 3 — Estado desconhecido
+            </button>
+            <button id="todasLampadas" class="botao-lampada" disabled>
+                Ligar tudo — Estado desconhecido
+            </button>
+        </div>
+
+        <div id="estadoLampadas" aria-live="polite"></div>
+
         <div id="estadoMaiia">
             Aguardando autenticação facial.
         </div>
@@ -280,6 +314,13 @@
     const analisar = document.getElementById("analisar");
     const parar = document.getElementById("parar");
     const falar = document.getElementById("falar");
+    const botoesLampadas = [
+        document.getElementById("lampada1"),
+        document.getElementById("lampada2"),
+        document.getElementById("lampada3"),
+        document.getElementById("todasLampadas")
+    ];
+    const estadoLampadas = document.getElementById("estadoLampadas");
 
     const dadosUsuario = document.getElementById("dadosUsuario");
     const conversa = document.getElementById("conversa");
@@ -303,6 +344,8 @@
     let partesAudio = [];
 
     let autenticado = false;
+    let pedidoLampadasEmCurso = false;
+    const estadosLampadas = [null, null, null];
 
     // Indica que a gravação deve ser descartada (câmara desligada).
     let cancelarGravacao = false;
@@ -332,6 +375,136 @@
         estadoMaiia.textContent = mensagem;
 
     }
+
+
+    function actualizarBotoesLampadas() {
+
+        botoesLampadas.forEach(botao => {
+            botao.disabled = !autenticado || pedidoLampadasEmCurso;
+        });
+
+    }
+
+
+    function definirEstadoFalar(desactivado) {
+
+        falar.disabled = desactivado;
+        actualizarBotoesLampadas();
+
+    }
+
+
+    definirEstadoFalar(true);
+
+
+    function actualizarTextoLampadas() {
+
+        estadosLampadas.forEach((estado, indice) => {
+            const nome = `Lâmpada ${indice + 1}`;
+            const textoEstado = estado === null
+                ? "Estado desconhecido"
+                : estado ? "Ligada" : "Desligada";
+
+            botoesLampadas[indice].textContent =
+                `${nome} — ${textoEstado}`;
+        });
+
+        const todasLigadas = estadosLampadas.every(estado => estado === true);
+        const todasDesligadas = estadosLampadas.every(estado => estado === false);
+        const botaoTudo = botoesLampadas[3];
+
+        botaoTudo.textContent = todasLigadas
+            ? "Desligar tudo — Ligado"
+            : todasDesligadas
+                ? "Ligar tudo — Desligado"
+                : "Ligar tudo — Estado desconhecido";
+
+    }
+
+
+    async function enviarComandoLampadas(alvo, ligado) {
+
+        const comandos = {
+            "1": ligado ? "LAMP1_ON" : "LAMP1_OFF",
+            "2": ligado ? "LAMP2_ON" : "LAMP2_OFF",
+            "3": ligado ? "LAMP3_ON" : "LAMP3_OFF",
+            "todas": ligado ? "ALL_ON" : "ALL_OFF"
+        };
+
+        pedidoLampadasEmCurso = true;
+        actualizarBotoesLampadas();
+        estadoLampadas.textContent = "";
+
+        try {
+
+            const resposta = await fetch("/api/lampadas", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    comando: comandos[alvo]
+                })
+            });
+
+            const dados = await resposta.json();
+
+            if (resposta.status !== 200) {
+
+                estadoLampadas.textContent =
+                    dados.mensagem || "Não foi possível controlar as lâmpadas.";
+
+                if (resposta.status === 401 || resposta.status === 403) {
+                    autenticado = false;
+                    definirEstadoFalar(true);
+                }
+
+                return;
+
+            }
+
+            if (alvo === "todas") {
+                estadosLampadas.fill(ligado);
+            } else {
+                estadosLampadas[Number(alvo) - 1] = ligado;
+            }
+
+            actualizarTextoLampadas();
+            estadoLampadas.textContent = Array.isArray(dados.resposta)
+                ? dados.resposta.join(" | ")
+                : String(dados.resposta || "Comando executado.");
+
+        } catch (erro) {
+
+            estadoLampadas.textContent =
+                erro.message || "Erro ao comunicar com o Arduino.";
+
+        } finally {
+
+            pedidoLampadasEmCurso = false;
+            actualizarBotoesLampadas();
+
+        }
+
+    }
+
+
+    botoesLampadas[0].addEventListener("click", () => {
+        enviarComandoLampadas("1", estadosLampadas[0] !== true);
+    });
+
+    botoesLampadas[1].addEventListener("click", () => {
+        enviarComandoLampadas("2", estadosLampadas[1] !== true);
+    });
+
+    botoesLampadas[2].addEventListener("click", () => {
+        enviarComandoLampadas("3", estadosLampadas[2] !== true);
+    });
+
+    botoesLampadas[3].addEventListener("click", () => {
+        const todasLigadas = estadosLampadas.every(estado => estado === true);
+        enviarComandoLampadas("todas", !todasLigadas);
+    });
 
 
     function limparDadosUsuario() {
@@ -415,7 +588,7 @@
     async function cumprimentarMaiia() {
 
         ocupado = true;
-        falar.disabled = true;
+        definirEstadoFalar(true);
 
         try {
 
@@ -446,7 +619,7 @@
         } finally {
 
             ocupado = false;
-            falar.disabled = !autenticado;
+            definirEstadoFalar(!autenticado);
 
         }
 
@@ -538,7 +711,7 @@
             if (dadosResposta.situacao === "sem_rosto") {
 
                 autenticado = false;
-                falar.disabled = true;
+                definirEstadoFalar(true);
 
                 limparDadosUsuario();
 
@@ -577,7 +750,7 @@
             if (dadosResposta.situacao === "multiplos_rostos") {
 
                 autenticado = false;
-                falar.disabled = true;
+                definirEstadoFalar(true);
 
                 limparDadosUsuario();
 
@@ -604,7 +777,7 @@
             if (!dadosResposta.identificado) {
 
                 autenticado = false;
-                falar.disabled = true;
+                definirEstadoFalar(true);
 
                 limparDadosUsuario();
 
@@ -649,7 +822,7 @@
                 autenticado = true;
 
                 // Só activa o botão se a Maiia não estiver ocupada.
-                falar.disabled = ocupado;
+                definirEstadoFalar(ocupado);
 
                 mostrarResultado(
                     "ACESSO AUTORIZADO",
@@ -667,7 +840,7 @@
             } else {
 
                 autenticado = false;
-                falar.disabled = true;
+                definirEstadoFalar(true);
 
                 mostrarResultado(
                     "ACESSO RECUSADO: utilizador bloqueado.",
@@ -788,7 +961,7 @@
         if (gravador && gravador.state === "recording") {
 
             ocupado = true;
-            falar.disabled = true;
+            definirEstadoFalar(true);
 
             gravador.stop();
 
@@ -880,7 +1053,7 @@
     async function enviarAudio(blob) {
 
         ocupado = true;
-        falar.disabled = true;
+        definirEstadoFalar(true);
 
         try {
 
@@ -948,7 +1121,7 @@
             ocupado = false;
 
             falar.textContent = "Falar com Maiia";
-            falar.disabled = !autenticado;
+            definirEstadoFalar(!autenticado);
 
         }
 
@@ -996,12 +1169,12 @@
         iniciar.disabled = false;
         analisar.disabled = true;
         parar.disabled = true;
-        falar.disabled = true;
 
         falar.textContent = "Falar com Maiia";
 
         autenticado = false;
         ocupado = false;
+        definirEstadoFalar(true);
 
         ultimaIdentidade = null;
         ultimoMomentoSemRosto = null;

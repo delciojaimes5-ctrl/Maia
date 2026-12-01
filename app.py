@@ -126,7 +126,7 @@ def limpar_autenticacao_facial():
 
 @app.route("/")
 def inicio():
-    return redirect(url_for("cadastro"))
+    return render_template("index.html")
 
 
 # =========================================================
@@ -383,13 +383,10 @@ def registar_rosto():
     try:
         imagem = obter_imagem_recebida()
 
-        # Extrair o embedding facial.
+        # Extrair primeiro: se não houver rosto, o consentimento não é gravado.
         embedding = reconhecedor.extrair_embedding(imagem)
 
-        # Guardar o embedding na tabela de embeddings.
-        guardar_embedding(usuario_id, embedding)
-
-        # Atualizar o consentimento biométrico.
+        # Guardar o consentimento antes, porque guardar_embedding() o verifica.
         cursor.execute(
             """
             UPDATE usuarios
@@ -402,6 +399,23 @@ def registar_rosto():
         )
 
         conexao.commit()
+
+        try:
+            guardar_embedding(usuario_id, embedding)
+        except Exception:
+            # Se falhar, retirar o consentimento para não ficar inconsistente.
+            cursor.execute(
+                """
+                UPDATE usuarios
+                SET
+                    consentimento_biometrico = 0,
+                    consentimento_em = NULL
+                WHERE id = %s
+                """,
+                (usuario_id,)
+            )
+            conexao.commit()
+            raise
 
         session["registo_facial_concluido"] = True
 
