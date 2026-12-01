@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "https://maia-api.fly.dev/api/$1" },
+    { "source": "/saude", "destination": "https://maia-api.fly.dev/saude" }
+  ]
+}

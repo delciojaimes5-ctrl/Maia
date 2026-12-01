@@ -16,9 +16,11 @@ from flask import (
     url_for,
     send_from_directory
 )
+from flask_cors import CORS
 from werkzeug.security import generate_password_hash
 
 from banco.conexao import obter_conexao
+from banco.comandos import criar_comando, ultimos_comandos
 from banco.embeddings import guardar_embedding
 from reconhecimento.reconhecedor import ReconhecedorFacial
 
@@ -41,8 +43,24 @@ if not app.config["SECRET_KEY"]:
         "FLASK_SECRET_KEY não está definida no ficheiro .env"
     )
 
+# Na nuvem (Fly) não há Arduino: os comandos vão para o Supabase
+# e é o ESP32 que os executa. Localmente continua a ir pela porta série.
+MODO_NUVEM = os.getenv("MODO_NUVEM", "0") == "1"
+
+app.config["SESSION_COOKIE_SAMESITE"] = "None" if MODO_NUVEM else "Lax"
+app.config["SESSION_COOKIE_SECURE"] = MODO_NUVEM
+
+origens = os.getenv("ORIGENS_PERMITIDAS", "").strip()
+CORS(
+    app,
+    origins=origens.split(",") if origens else "*",
+    supports_credentials=True
+)
+
 reconhecedor = ReconhecedorFacial()
-arduino = Arduino()
+arduino = Arduino(
+    porta=os.getenv("PORTA_SERIE", "/dev/ttyACM0")
+)
 RAIZ = Path(__file__).resolve().parent
 PASTA_AUDIO = RAIZ / "static" / "audio"
 PASTA_AUDIO.mkdir(parents=True, exist_ok=True)
@@ -300,6 +318,7 @@ def cadastro():
                 consentimento_biometrico
             )
             VALUES (%s, %s, %s, %s, %s, %s, %s)
+            RETURNING id
             """,
             (
                 nome,
@@ -308,11 +327,12 @@ def cadastro():
                 password_hash,
                 "usuario",
                 "ativo",
-                0
+                False
             )
         )
 
-        usuario_id = cursor.lastrowid
+        novo = cursor.fetchone()
+        usuario_id = novo["id"]
         conexao.commit()
 
         session.clear()
@@ -391,7 +411,7 @@ def registar_rosto():
             """
             UPDATE usuarios
             SET
-                consentimento_biometrico = 1,
+                consentimento_biometrico = TRUE,
                 consentimento_em = NOW()
             WHERE id = %s
             """,
@@ -408,7 +428,7 @@ def registar_rosto():
                 """
                 UPDATE usuarios
                 SET
-                    consentimento_biometrico = 0,
+                    consentimento_biometrico = FALSE,
                     consentimento_em = NULL
                 WHERE id = %s
                 """,
@@ -735,13 +755,27 @@ def controlar_lampadas():
             "mensagem": "Comando inválido."
         }), 400
 
-    # 4. Enviar comando ao Arduino
+    # 4. Enviar o comando
     try:
+        if MODO_NUVEM:
+            # Escrito na tabela `comandos`; o ESP32 ou a Maiia local
+            # estão subscritos por Realtime e tratam de o executar.
+            registo = criar_comando(comando, origem="painel")
+
+            return jsonify({
+                "sucesso": True,
+                "comando": comando,
+                "modo": "nuvem",
+                "id": registo["id"],
+                "estado": registo["estado"]
+            }), 200
+
         resposta = arduino.enviar_comando(comando)
 
         return jsonify({
             "sucesso": True,
             "comando": comando,
+            "modo": "local",
             "resposta": resposta
         }), 200
 
@@ -751,6 +785,42 @@ def controlar_lampadas():
             "mensagem": str(erro)
         }), 503
 
+    except ValueError as erro:
+        return jsonify({
+            "sucesso": False,
+            "mensagem": str(erro)
+        }), 400
+
+# =========================================================
+# SAÚDE E ESTADO (para o Fly e para o painel)
+# =========================================================
+
+@app.route("/saude")
+def saude():
+    """Usado pelo health check do Fly."""
+    return jsonify({
+        "estado": "ok",
+        "modo": "nuvem" if MODO_NUVEM else "local"
+    }), 200
+
+
+@app.route("/api/estado", methods=["GET"])
+def estado_lampadas():
+    """Últimos comandos, para o painel mostrar o que aconteceu."""
+    try:
+        return jsonify({
+            "sucesso": True,
+            "comandos": ultimos_comandos(limite=10)
+        }), 200
+
+    except Exception:
+        app.logger.exception("Erro ao ler o estado dos comandos.")
+        return jsonify({
+            "sucesso": False,
+            "mensagem": "Não foi possível ler o estado."
+        }), 500
+
+
 # =========================================================
 # EXECUTAR A APLICAÇÃO
 # =========================================================
@@ -758,7 +828,7 @@ def controlar_lampadas():
 if __name__ == "__main__":
 
     app.run(
-        host="127.0.0.1",
-        port=5000,
-        debug=True
+        host=os.getenv("HOST", "127.0.0.1"),
+        port=int(os.getenv("PORT", "5000")),
+        debug=os.getenv("FLASK_DEBUG", "1") == "1"
     )

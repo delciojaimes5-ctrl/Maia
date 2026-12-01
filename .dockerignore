@@ -1,0 +1,12 @@
+.git
+.gitignore
+venv
+.venv
+__pycache__
+*.pyc
+.env
+.idea
+.pytest_cache
+fotos_teste
+static/audio
+painel

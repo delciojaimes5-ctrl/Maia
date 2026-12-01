@@ -49,6 +49,7 @@ def guardar_embedding(usuario_id, embedding):
             INSERT INTO embeddings_faciais
                 (usuario_id, modelo, dimensao, embedding)
             VALUES (%s, %s, %s, %s)
+            RETURNING id
             """,
             (
                 usuario_id,
@@ -58,9 +59,10 @@ def guardar_embedding(usuario_id, embedding):
             )
         )
 
+        novo = cursor.fetchone()
         conexao.commit()
 
-        return cursor.lastrowid
+        return novo["id"]
 
     except Exception:
         conexao.rollback()
