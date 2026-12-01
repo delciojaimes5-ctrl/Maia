@@ -1,6 +1,9 @@
 {
   "rewrites": [
     { "source": "/api/(.*)", "destination": "https://maia-yl2ska.fly.dev/api/$1" },
-    { "source": "/saude", "destination": "https://maia-yl2ska.fly.dev/saude" }
+    { "source": "/saude", "destination": "https://maia-yl2ska.fly.dev/saude" },
+    { "source": "/cadastro", "destination": "https://maia-yl2ska.fly.dev/cadastro" },
+    { "source": "/registo-facial", "destination": "https://maia-yl2ska.fly.dev/registo-facial" },
+    { "source": "/sucesso", "destination": "https://maia-yl2ska.fly.dev/sucesso" }
   ]
 }

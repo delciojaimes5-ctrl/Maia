@@ -1,1218 +1,252 @@
-
 <!DOCTYPE html>
 <html lang="pt">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>SmartAccess | Controlo de Acesso</title>
-
+    <title>SmartAccess — Controlo de acesso com reconhecimento facial</title>
     <style>
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
 
         body {
             font-family: Arial, sans-serif;
             background: #f1f3f5;
             margin: 0;
-            padding: 30px 15px;
             color: #212529;
+            line-height: 1.55;
         }
 
-        .container {
+        .topo {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 24px;
             background: white;
-            padding: 30px;
-            max-width: 650px;
-            margin: auto;
-            border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-            text-align: center;
+            border-bottom: 1px solid #e3e6e8;
         }
 
-        h1 {
+        .marca {
+            font-size: 19px;
+            font-weight: bold;
             color: #1565c0;
-            margin-bottom: 8px;
+            letter-spacing: .3px;
         }
 
-        .descricao {
-            color: #6c757d;
-            margin-bottom: 25px;
-        }
+        .marca span { color: #6c757d; font-weight: normal; }
 
-        video {
-            width: 100%;
-            max-width: 500px;
-            border-radius: 10px;
-            background: #212529;
-            display: block;
-            margin: auto;
-        }
-
-        .botoes {
-            margin-top: 20px;
-        }
-
-        button {
-            padding: 12px 20px;
-            margin: 6px;
-            border: none;
-            background: #1565c0;
-            color: white;
-            border-radius: 6px;
-            cursor: pointer;
+        .topo nav a {
+            color: #1565c0;
+            text-decoration: none;
+            margin-left: 18px;
             font-size: 15px;
         }
 
-        button:hover:not(:disabled) {
-            background: #0d47a1;
+        .topo nav a:hover { text-decoration: underline; }
+
+        main {
+            max-width: 900px;
+            margin: auto;
+            padding: 0 18px 60px;
         }
 
-        button:disabled {
-            background: #adb5bd;
-            cursor: not-allowed;
+        .hero {
+            text-align: center;
+            padding: 56px 0 40px;
         }
 
-        #resultado {
-            margin-top: 25px;
-            padding: 18px;
-            border-radius: 8px;
-            background: #f8f9fa;
-            color: #495057;
-            font-weight: bold;
-            overflow-wrap: anywhere;
-        }
-
-        #resultado.sucesso {
-            background: #d1e7dd;
-            color: #0f5132;
-        }
-
-        #resultado.erro {
-            background: #f8d7da;
-            color: #842029;
-        }
-
-        #resultado.aviso {
-            background: #fff3cd;
-            color: #664d03;
-        }
-
-        .dados-usuario {
-            margin-top: 15px;
-            text-align: left;
-            padding: 15px;
-            background: #f8f9fa;
-            border-radius: 8px;
-            display: none;
-        }
-
-        .dados-usuario p {
-            margin: 8px 0;
-        }
-
-        .estado {
-            margin-top: 15px;
-            color: #6c757d;
-            font-size: 13px;
-        }
-
-        .secao-maiia {
-            margin-top: 25px;
-            padding: 20px;
-            background: #f8f9fa;
-            border-radius: 10px;
-        }
-
-        .secao-maiia h2 {
+        .hero h1 {
+            font-size: 38px;
+            margin: 0 0 14px;
             color: #1565c0;
-            margin-top: 0;
         }
 
-        .secao-maiia p {
+        .hero p {
+            font-size: 17px;
+            color: #495057;
+            max-width: 620px;
+            margin: 0 auto 30px;
+        }
+
+        .acoes { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+        .botao {
+            display: inline-block;
+            padding: 14px 26px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 16px;
+            font-weight: bold;
+            border: 2px solid #1565c0;
+            transition: background .15s, color .15s;
+        }
+
+        .botao.principal { background: #1565c0; color: white; }
+        .botao.principal:hover { background: #0d47a1; border-color: #0d47a1; }
+        .botao.secundario { background: white; color: #1565c0; }
+        .botao.secundario:hover { background: #e3f2fd; }
+
+        .aviso {
+            font-size: 13px;
             color: #6c757d;
-            font-size: 14px;
-        }
-
-        .controlos-lampadas {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-            gap: 8px;
             margin-top: 16px;
         }
 
-        .controlos-lampadas button {
-            margin: 0;
+        .cartoes {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin: 20px 0 46px;
         }
 
-        #estadoLampadas {
-            min-height: 1.5em;
-            margin-top: 10px;
-            overflow-wrap: anywhere;
-        }
-
-        #estadoMaiia {
-            margin-top: 12px;
-            font-size: 14px;
-            color: #495057;
-        }
-
-        #conversa {
-            margin-top: 15px;
-            text-align: left;
-            overflow-wrap: anywhere;
-        }
-
-        #conversa p {
-            padding: 12px;
-            border-radius: 8px;
+        .cartao {
             background: white;
-            color: #212529;
-            line-height: 1.5;
-            border: 1px solid #e9ecef;
-            margin-bottom: 10px;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, .06);
         }
 
-        #audioMaiia {
-            display: none;
-            width: 100%;
-            margin-top: 15px;
+        .cartao h3 { margin: 0 0 8px; font-size: 17px; color: #1565c0; }
+        .cartao p { margin: 0; font-size: 15px; color: #495057; }
+
+        h2 {
+            font-size: 23px;
+            text-align: center;
+            margin: 0 0 8px;
         }
 
-        canvas {
-            display: none;
+        .subtitulo {
+            text-align: center;
+            color: #6c757d;
+            font-size: 15px;
+            margin: 0 0 26px;
+        }
+
+        .passos { display: grid; gap: 12px; max-width: 620px; margin: auto; }
+
+        .passo {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+            background: white;
+            border-radius: 10px;
+            padding: 16px 18px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .05);
+        }
+
+        .numero {
+            flex: 0 0 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #1565c0;
+            color: white;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .passo p { margin: 0; font-size: 15px; }
+        .passo strong { display: block; margin-bottom: 2px; }
+
+        .final {
+            text-align: center;
+            margin-top: 46px;
+            padding: 32px 24px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, .06);
+        }
+
+        .final h2 { margin-bottom: 18px; }
+
+        footer {
+            text-align: center;
+            font-size: 13px;
+            color: #868e96;
+            padding: 24px 18px 40px;
+        }
+
+        @media (max-width: 520px) {
+            .hero h1 { font-size: 30px; }
+            .topo { padding: 14px 16px; }
+            .topo nav a { margin-left: 12px; }
         }
     </style>
 </head>
-
 <body>
 
-<div class="container">
+<header class="topo">
+    <div class="marca">SmartAccess <span>· Maiia</span></div>
+    <nav>
+        <a href="/entrar.html">Entrar</a>
+        <a href="/cadastro">Criar conta</a>
+    </nav>
+</header>
 
-    <h1>SmartAccess</h1>
+<main>
 
-    <p class="descricao">
-        Sistema inteligente de controlo de acesso
-    </p>
-
-    <video id="camera" autoplay playsinline muted></video>
-
-    <canvas id="canvas"></canvas>
-
-    <div class="botoes">
-
-        <button id="iniciar">
-            Iniciar câmara
-        </button>
-
-        <button id="analisar" disabled>
-            Analisar agora
-        </button>
-
-        <button id="parar" disabled>
-            Parar câmara
-        </button>
-
-    </div>
-
-    <div id="resultado">
-        Aguardando início da câmara...
-    </div>
-
-    <div id="dadosUsuario" class="dados-usuario">
-
-        <h3>Informações do utilizador</h3>
-
+    <section class="hero">
+        <h1>O acesso abre-se ao teu rosto</h1>
         <p>
-            <strong>Nome:</strong>
-            <span id="nome"></span>
+            O SmartAccess reconhece quem está à frente da câmara, dá-lhe entrada
+            e deixa a Maiia responder por voz. Sem cartões, sem chaves, sem códigos
+            para decorar.
         </p>
 
-        <p>
-            <strong>Username:</strong>
-            <span id="username"></span>
-        </p>
-
-        <p>
-            <strong>Tipo de conta:</strong>
-            <span id="papel"></span>
-        </p>
-
-        <p>
-            <strong>Estado:</strong>
-            <span id="estado"></span>
-        </p>
-
-        <p>
-            <strong>Similaridade:</strong>
-            <span id="similaridade"></span>
-        </p>
-
-    </div>
-
-    <div class="secao-maiia">
-
-        <h2>Maiia</h2>
-
-        <p>
-            Assistente inteligente do SmartAccess.
-            Podes conversar comigo através da tua voz.
-        </p>
-
-        <button id="falar" disabled>
-            Falar com Maiia
-        </button>
-
-        <div class="controlos-lampadas">
-            <button id="lampada1" class="botao-lampada" disabled>
-                Lâmpada 1 — Estado desconhecido
-            </button>
-            <button id="lampada2" class="botao-lampada" disabled>
-                Lâmpada 2 — Estado desconhecido
-            </button>
-            <button id="lampada3" class="botao-lampada" disabled>
-                Lâmpada 3 — Estado desconhecido
-            </button>
-            <button id="todasLampadas" class="botao-lampada" disabled>
-                Ligar tudo — Estado desconhecido
-            </button>
+        <div class="acoes">
+            <a class="botao principal" href="/entrar.html">Entrar com o rosto</a>
+            <a class="botao secundario" href="/cadastro">Criar conta</a>
         </div>
 
-        <div id="estadoLampadas" aria-live="polite"></div>
+        <p class="aviso">Primeira vez aqui? Cria conta e regista o teu rosto — leva menos de um minuto.</p>
+    </section>
 
-        <div id="estadoMaiia">
-            Aguardando autenticação facial.
+    <section class="cartoes">
+        <div class="cartao">
+            <h3>Reconhecimento facial</h3>
+            <p>A câmara identifica-te em segundos e só deixa passar quem está registado e activo.</p>
         </div>
-
-        <div id="conversa"></div>
-
-        <audio id="audioMaiia" controls></audio>
-
-    </div>
-
-    <p class="estado" id="estadoCamera">
-        Câmara desligada.
-    </p>
-
-</div>
-
-
-<script>
-
-    // =====================================================
-    // ELEMENTOS HTML
-    // =====================================================
-
-    const video = document.getElementById("camera");
-    const canvas = document.getElementById("canvas");
-
-    const resultado = document.getElementById("resultado");
-    const estadoCamera = document.getElementById("estadoCamera");
-    const estadoMaiia = document.getElementById("estadoMaiia");
-
-    const iniciar = document.getElementById("iniciar");
-    const analisar = document.getElementById("analisar");
-    const parar = document.getElementById("parar");
-    const falar = document.getElementById("falar");
-    const botoesLampadas = [
-        document.getElementById("lampada1"),
-        document.getElementById("lampada2"),
-        document.getElementById("lampada3"),
-        document.getElementById("todasLampadas")
-    ];
-    const estadoLampadas = document.getElementById("estadoLampadas");
-
-    const dadosUsuario = document.getElementById("dadosUsuario");
-    const conversa = document.getElementById("conversa");
-    const audioMaiia = document.getElementById("audioMaiia");
-
-
-    // =====================================================
-    // VARIÁVEIS
-    // =====================================================
-
-    let stream = null;
-    let intervaloReconhecimento = null;
-
-    let analiseEmCurso = false;
-
-    let ultimaIdentidade = null;
-    let ultimoMomentoSemRosto = null;
-
-    let audioStream = null;
-    let gravador = null;
-    let partesAudio = [];
-
-    let autenticado = false;
-    let pedidoLampadasEmCurso = false;
-    const estadosLampadas = [null, null, null];
-
-    // Indica que a gravação deve ser descartada (câmara desligada).
-    let cancelarGravacao = false;
-
-    // Indica que a Maiia está a processar ou a falar:
-    // o botão "Falar com Maiia" fica desactivado.
-    let ocupado = false;
-
-    const INTERVALO_RECONHECIMENTO = 2000;
-    const TEMPO_RESET_IDENTIDADE = 5000;
-
-
-    // =====================================================
-    // FUNÇÕES AUXILIARES
-    // =====================================================
-
-    function mostrarResultado(mensagem, classe = "") {
-
-        resultado.textContent = mensagem;
-        resultado.className = classe;
-
-    }
-
-
-    function mostrarEstadoMaiia(mensagem) {
-
-        estadoMaiia.textContent = mensagem;
-
-    }
-
-
-    function actualizarBotoesLampadas() {
-
-        botoesLampadas.forEach(botao => {
-            botao.disabled = !autenticado || pedidoLampadasEmCurso;
-        });
-
-    }
-
-
-    function definirEstadoFalar(desactivado) {
-
-        falar.disabled = desactivado;
-        actualizarBotoesLampadas();
-
-    }
-
-
-    definirEstadoFalar(true);
-
-
-    function actualizarTextoLampadas() {
-
-        estadosLampadas.forEach((estado, indice) => {
-            const nome = `Lâmpada ${indice + 1}`;
-            const textoEstado = estado === null
-                ? "Estado desconhecido"
-                : estado ? "Ligada" : "Desligada";
-
-            botoesLampadas[indice].textContent =
-                `${nome} — ${textoEstado}`;
-        });
-
-        const todasLigadas = estadosLampadas.every(estado => estado === true);
-        const todasDesligadas = estadosLampadas.every(estado => estado === false);
-        const botaoTudo = botoesLampadas[3];
-
-        botaoTudo.textContent = todasLigadas
-            ? "Desligar tudo — Ligado"
-            : todasDesligadas
-                ? "Ligar tudo — Desligado"
-                : "Ligar tudo — Estado desconhecido";
-
-    }
-
-
-    async function enviarComandoLampadas(alvo, ligado) {
-
-        const comandos = {
-            "1": ligado ? "LAMP1_ON" : "LAMP1_OFF",
-            "2": ligado ? "LAMP2_ON" : "LAMP2_OFF",
-            "3": ligado ? "LAMP3_ON" : "LAMP3_OFF",
-            "todas": ligado ? "ALL_ON" : "ALL_OFF"
-        };
-
-        pedidoLampadasEmCurso = true;
-        actualizarBotoesLampadas();
-        estadoLampadas.textContent = "";
-
-        try {
-
-            const resposta = await fetch("/api/lampadas", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    comando: comandos[alvo]
-                })
-            });
-
-            const dados = await resposta.json();
-
-            if (resposta.status !== 200) {
-
-                estadoLampadas.textContent =
-                    dados.mensagem || "Não foi possível controlar as lâmpadas.";
-
-                if (resposta.status === 401 || resposta.status === 403) {
-                    autenticado = false;
-                    definirEstadoFalar(true);
-                }
-
-                return;
-
-            }
-
-            if (alvo === "todas") {
-                estadosLampadas.fill(ligado);
-            } else {
-                estadosLampadas[Number(alvo) - 1] = ligado;
-            }
-
-            actualizarTextoLampadas();
-            estadoLampadas.textContent = Array.isArray(dados.resposta)
-                ? dados.resposta.join(" | ")
-                : String(dados.resposta || "Comando executado.");
-
-        } catch (erro) {
-
-            estadoLampadas.textContent =
-                erro.message || "Erro ao comunicar com o Arduino.";
-
-        } finally {
-
-            pedidoLampadasEmCurso = false;
-            actualizarBotoesLampadas();
-
-        }
-
-    }
-
-
-    botoesLampadas[0].addEventListener("click", () => {
-        enviarComandoLampadas("1", estadosLampadas[0] !== true);
-    });
-
-    botoesLampadas[1].addEventListener("click", () => {
-        enviarComandoLampadas("2", estadosLampadas[1] !== true);
-    });
-
-    botoesLampadas[2].addEventListener("click", () => {
-        enviarComandoLampadas("3", estadosLampadas[2] !== true);
-    });
-
-    botoesLampadas[3].addEventListener("click", () => {
-        const todasLigadas = estadosLampadas.every(estado => estado === true);
-        enviarComandoLampadas("todas", !todasLigadas);
-    });
-
-
-    function limparDadosUsuario() {
-
-        dadosUsuario.style.display = "none";
-
-        document.getElementById("nome").textContent = "";
-        document.getElementById("username").textContent = "";
-        document.getElementById("papel").textContent = "";
-        document.getElementById("estado").textContent = "";
-        document.getElementById("similaridade").textContent = "";
-
-    }
-
-
-    function mostrarDadosUsuario(usuario, similaridade) {
-
-        document.getElementById("nome").textContent = usuario.nome;
-        document.getElementById("username").textContent = usuario.username;
-        document.getElementById("papel").textContent = usuario.papel;
-        document.getElementById("estado").textContent = usuario.estado;
-
-        document.getElementById("similaridade").textContent =
-            (similaridade * 100).toFixed(2) + "%";
-
-        dadosUsuario.style.display = "block";
-
-    }
-
-
-    // =====================================================
-    // REPRODUZIR ÁUDIO DA MAIIA
-    // =====================================================
-
-    async function reproduzirAudio(url) {
-
-        audioMaiia.pause();
-
-        audioMaiia.src = url;
-        audioMaiia.style.display = "block";
-
-        mostrarEstadoMaiia("Maiia está a falar...");
-
-        return new Promise((resolve, reject) => {
-
-            audioMaiia.onended = () => {
-
-                mostrarEstadoMaiia(
-                    "Resposta concluída. Podes falar novamente."
-                );
-
-                resolve();
-
-            };
-
-            audioMaiia.onerror = () => {
-
-                reject(
-                    new Error("Não foi possível reproduzir o áudio.")
-                );
-
-            };
-
-            audioMaiia.play().catch(() => {
-
-                mostrarEstadoMaiia(
-                    "Carrega no botão de reprodução para ouvir a Maiia."
-                );
-
-            });
-
-        });
-
-    }
-
-
-    // =====================================================
-    // CUMPRIMENTO AUTOMÁTICO
-    // =====================================================
-
-    async function cumprimentarMaiia() {
-
-        ocupado = true;
-        definirEstadoFalar(true);
-
-        try {
-
-            mostrarEstadoMaiia("Maiia está a preparar o cumprimento...");
-
-            const resposta = await fetch("/api/maiia/cumprimentar", {
-                method: "POST"
-            });
-
-            const dados = await resposta.json();
-
-            if (!resposta.ok) {
-
-                throw new Error(
-                    dados.erro || "Não foi possível gerar o cumprimento."
-                );
-
-            }
-
-            mostrarEstadoMaiia(dados.mensagem);
-
-            await reproduzirAudio(dados.audio_url);
-
-        } catch (erro) {
-
-            mostrarEstadoMaiia(erro.message);
-
-        } finally {
-
-            ocupado = false;
-            definirEstadoFalar(!autenticado);
-
-        }
-
-    }
-
-
-    // =====================================================
-    // IDENTIFICAR MUDANÇA DE IDENTIDADE
-    // =====================================================
-
-    async function verificarCumprimento(chaveIdentidade) {
-
-        if (ultimaIdentidade === chaveIdentidade) {
-            return;
-        }
-
-        ultimaIdentidade = chaveIdentidade;
-
-        await cumprimentarMaiia();
-
-    }
-
-
-    // =====================================================
-    // ANALISAR IMAGEM
-    // =====================================================
-
-    async function analisarRosto() {
-
-        if (analiseEmCurso || !stream) {
-            return;
-        }
-
-        if (!video.videoWidth || !video.videoHeight) {
-            return;
-        }
-
-        analiseEmCurso = true;
-
-        try {
-
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-
-            const contexto = canvas.getContext("2d");
-
-            contexto.drawImage(
-                video,
-                0,
-                0,
-                canvas.width,
-                canvas.height
-            );
-
-            const blob = await new Promise(resolve => {
-                canvas.toBlob(resolve, "image/jpeg", 0.85);
-            });
-
-            if (!blob) {
-                throw new Error("Não foi possível capturar a imagem.");
-            }
-
-            const dados = new FormData();
-
-            dados.append("imagem", blob, "captura.jpg");
-
-            const resposta = await fetch("/api/analisar", {
-                method: "POST",
-                body: dados
-            });
-
-            const dadosResposta = await resposta.json();
-
-            if (!resposta.ok) {
-
-                throw new Error(
-                    dadosResposta.erro ||
-                    dadosResposta.mensagem ||
-                    "Erro durante o reconhecimento."
-                );
-
-            }
-
-
-            // ---------------------------------------------
-            // NENHUM ROSTO
-            // ---------------------------------------------
-
-            if (dadosResposta.situacao === "sem_rosto") {
-
-                autenticado = false;
-                definirEstadoFalar(true);
-
-                limparDadosUsuario();
-
-                mostrarResultado(
-                    "Nenhum rosto detetado. Posiciona-te diante da câmara."
-                );
-
-                mostrarEstadoMaiia(
-                    "Aguardando uma pessoa."
-                );
-
-                if (ultimoMomentoSemRosto === null) {
-
-                    ultimoMomentoSemRosto = Date.now();
-
-                }
-
-                if (
-                    Date.now() - ultimoMomentoSemRosto >
-                    TEMPO_RESET_IDENTIDADE
-                ) {
-
-                    ultimaIdentidade = null;
-
-                }
-
-                return;
-
-            }
-
-
-            // ---------------------------------------------
-            // VÁRIOS ROSTOS
-            // ---------------------------------------------
-
-            if (dadosResposta.situacao === "multiplos_rostos") {
-
-                autenticado = false;
-                definirEstadoFalar(true);
-
-                limparDadosUsuario();
-
-                mostrarResultado(
-                    "Foram detetados vários rostos. Deixa apenas uma pessoa diante da câmara.",
-                    "aviso"
-                );
-
-                mostrarEstadoMaiia(
-                    "Aguardando uma única pessoa."
-                );
-
-                ultimoMomentoSemRosto = null;
-
-                return;
-
-            }
-
-
-            // ---------------------------------------------
-            // PESSOA DESCONHECIDA
-            // ---------------------------------------------
-
-            if (!dadosResposta.identificado) {
-
-                autenticado = false;
-                definirEstadoFalar(true);
-
-                limparDadosUsuario();
-
-                mostrarResultado(
-                    dadosResposta.mensagem || "Pessoa desconhecida.",
-                    "aviso"
-                );
-
-                mostrarEstadoMaiia(
-                    "Pessoa não registada no SmartAccess."
-                );
-
-                ultimoMomentoSemRosto = null;
-
-                await verificarCumprimento("desconhecido");
-
-                return;
-
-            }
-
-
-            // ---------------------------------------------
-            // PESSOA CONHECIDA
-            // ---------------------------------------------
-
-            const usuario = dadosResposta.usuario;
-
-            ultimoMomentoSemRosto = null;
-
-            mostrarDadosUsuario(
-                usuario,
-                dadosResposta.similaridade
-            );
-
-
-            // ---------------------------------------------
-            // ACESSO AUTORIZADO
-            // ---------------------------------------------
-
-            if (dadosResposta.autorizado) {
-
-                autenticado = true;
-
-                // Só activa o botão se a Maiia não estiver ocupada.
-                definirEstadoFalar(ocupado);
-
-                mostrarResultado(
-                    "ACESSO AUTORIZADO",
-                    "sucesso"
-                );
-
-                if (!ocupado) {
-
-                    mostrarEstadoMaiia(
-                        "Utilizador autenticado. Podes conversar comigo."
-                    );
-
-                }
-
-            } else {
-
-                autenticado = false;
-                definirEstadoFalar(true);
-
-                mostrarResultado(
-                    "ACESSO RECUSADO: utilizador bloqueado.",
-                    "erro"
-                );
-
-                mostrarEstadoMaiia(
-                    "Este utilizador não tem autorização para aceder."
-                );
-
-            }
-
-            await verificarCumprimento(
-                "usuario:" + usuario.id
-            );
-
-        } catch (erro) {
-
-            mostrarResultado(
-                erro.message,
-                "erro"
-            );
-
-        } finally {
-
-            analiseEmCurso = false;
-
-        }
-
-    }
-
-
-    // =====================================================
-    // INICIAR CÂMARA
-    // =====================================================
-
-    iniciar.addEventListener("click", async () => {
-
-        try {
-
-            stream = await navigator.mediaDevices.getUserMedia({
-                video: {
-                    facingMode: "user"
-                },
-                audio: false
-            });
-
-            video.srcObject = stream;
-
-            iniciar.disabled = true;
-            analisar.disabled = false;
-            parar.disabled = false;
-
-            mostrarResultado(
-                "Câmara iniciada. A procurar rostos..."
-            );
-
-            estadoCamera.textContent = "Câmara ativa.";
-
-            mostrarEstadoMaiia(
-                "Aguardando reconhecimento facial."
-            );
-
-            ultimaIdentidade = null;
-            ultimoMomentoSemRosto = null;
-
-            // Primeira análise.
-            await analisarRosto();
-
-            // Análises automáticas.
-            intervaloReconhecimento = setInterval(
-                analisarRosto,
-                INTERVALO_RECONHECIMENTO
-            );
-
-        } catch (erro) {
-
-            mostrarResultado(
-                "Erro ao aceder à câmara: " + erro.message,
-                "erro"
-            );
-
-        }
-
-    });
-
-
-    // =====================================================
-    // ANÁLISE MANUAL
-    // =====================================================
-
-    analisar.addEventListener("click", async () => {
-
-        await analisarRosto();
-
-    });
-
-
-    // =====================================================
-    // GRAVAR ÁUDIO
-    // =====================================================
-
-    falar.addEventListener("click", async () => {
-
-        if (!autenticado) {
-            mostrarEstadoMaiia(
-                "É necessário autenticar-se primeiro."
-            );
-            return;
-        }
-
-        // Não permitir nova gravação enquanto a Maiia está ocupada.
-        if (ocupado) {
-            return;
-        }
-
-        // Se já estiver a gravar, terminar a gravação.
-        if (gravador && gravador.state === "recording") {
-
-            ocupado = true;
-            definirEstadoFalar(true);
-
-            gravador.stop();
-
-            mostrarEstadoMaiia(
-                "A enviar o áudio para a Maiia..."
-            );
-
-            return;
-
-        }
-
-        try {
-
-            audioStream = await navigator.mediaDevices.getUserMedia({
-                audio: true
-            });
-
-            let tipoAudio = "";
-
-            if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) {
-
-                tipoAudio = "audio/webm;codecs=opus";
-
-            } else if (MediaRecorder.isTypeSupported("audio/ogg;codecs=opus")) {
-
-                tipoAudio = "audio/ogg;codecs=opus";
-
-            }
-
-            gravador = tipoAudio
-                ? new MediaRecorder(audioStream, { mimeType: tipoAudio })
-                : new MediaRecorder(audioStream);
-
-            partesAudio = [];
-
-            gravador.ondataavailable = evento => {
-
-                if (evento.data.size > 0) {
-                    partesAudio.push(evento.data);
-                }
-
-            };
-
-            gravador.onstop = async () => {
-
-                if (audioStream) {
-                    audioStream.getTracks().forEach(track => track.stop());
-                    audioStream = null;
-                }
-
-                if (cancelarGravacao) {
-                    partesAudio = [];
-                    return;
-                }
-
-                const blob = new Blob(partesAudio, {
-                    type: gravador.mimeType
-                });
-
-                await enviarAudio(blob);
-
-            };
-
-            cancelarGravacao = false;
-
-            gravador.start();
-
-            falar.textContent = "Terminar gravação";
-
-            mostrarEstadoMaiia(
-                "Estou a ouvir. Fala agora..."
-            );
-
-        } catch (erro) {
-
-            mostrarEstadoMaiia(
-                "Erro ao aceder ao microfone: " + erro.message
-            );
-
-        }
-
-    });
-
-
-    // =====================================================
-    // ENVIAR ÁUDIO PARA O BACKEND
-    // =====================================================
-
-    async function enviarAudio(blob) {
-
-        ocupado = true;
-        definirEstadoFalar(true);
-
-        try {
-
-            if (!blob || blob.size === 0) {
-                throw new Error("A gravação está vazia.");
-            }
-
-            const dados = new FormData();
-
-            const extensao = blob.type.includes("ogg")
-                ? "ogg"
-                : "webm";
-
-            dados.append(
-                "audio",
-                blob,
-                "gravacao." + extensao
-            );
-
-            mostrarEstadoMaiia(
-                "A Maiia está a processar..."
-            );
-
-            const resposta = await fetch("/api/maiia/conversar", {
-                method: "POST",
-                body: dados
-            });
-
-            const dadosResposta = await resposta.json();
-
-            if (!resposta.ok) {
-
-                throw new Error(
-                    dadosResposta.erro ||
-                    "Não foi possível processar o áudio."
-                );
-
-            }
-
-            // As mensagens anteriores são mantidas no ecrã.
-
-            const mensagemUsuario = document.createElement("p");
-            mensagemUsuario.textContent =
-                "Tu: " + dadosResposta.texto_usuario;
-
-            const mensagemMaiia = document.createElement("p");
-            mensagemMaiia.textContent =
-                "Maiia: " + dadosResposta.resposta;
-
-            conversa.appendChild(mensagemUsuario);
-            conversa.appendChild(mensagemMaiia);
-
-            mensagemMaiia.scrollIntoView({ behavior: "smooth", block: "nearest" });
-
-            await reproduzirAudio(dadosResposta.audio_url);
-
-        } catch (erro) {
-
-            mostrarEstadoMaiia(
-                "Erro: " + erro.message
-            );
-
-        } finally {
-
-            ocupado = false;
-
-            falar.textContent = "Falar com Maiia";
-            definirEstadoFalar(!autenticado);
-
-        }
-
-    }
-
-
-    // =====================================================
-    // PARAR CÂMARA E TERMINAR SESSÃO
-    // =====================================================
-
-    parar.addEventListener("click", async () => {
-
-        if (intervaloReconhecimento) {
-
-            clearInterval(intervaloReconhecimento);
-            intervaloReconhecimento = null;
-
-        }
-
-        if (gravador && gravador.state === "recording") {
-
-            // Descartar a gravação em vez de a enviar.
-            cancelarGravacao = true;
-
-            gravador.stop();
-
-        }
-
-        if (audioStream) {
-
-            audioStream.getTracks().forEach(track => track.stop());
-            audioStream = null;
-
-        }
-
-        if (stream) {
-
-            stream.getTracks().forEach(track => track.stop());
-
-            video.srcObject = null;
-            stream = null;
-
-        }
-
-        iniciar.disabled = false;
-        analisar.disabled = true;
-        parar.disabled = true;
-
-        falar.textContent = "Falar com Maiia";
-
-        autenticado = false;
-        ocupado = false;
-        definirEstadoFalar(true);
-
-        ultimaIdentidade = null;
-        ultimoMomentoSemRosto = null;
-
-        limparDadosUsuario();
-
-        audioMaiia.pause();
-        audioMaiia.removeAttribute("src");
-        audioMaiia.style.display = "none";
-
-        conversa.innerHTML = "";
-
-        mostrarResultado("Câmara desligada.");
-
-        mostrarEstadoMaiia(
-            "Aguardando início da câmara."
-        );
-
-        estadoCamera.textContent = "Câmara desligada.";
-
-        try {
-
-            await fetch("/api/logout", {
-                method: "POST"
-            });
-
-        } catch (erro) {
-
-            console.error(
-                "Não foi possível terminar a sessão:",
-                erro
-            );
-
-        }
-
-    });
-
-</script>
+        <div class="cartao">
+            <h3>Maiia por voz</h3>
+            <p>Depois do acesso, fala com a assistente: ela ouve, responde e obedece aos comandos da casa.</p>
+        </div>
+        <div class="cartao">
+            <h3>Lâmpadas</h3>
+            <p>Três lâmpadas ligadas ao Arduino, a acender e apagar por voz ou por um toque no painel.</p>
+        </div>
+    </section>
+
+    <h2>Como funciona</h2>
+    <p class="subtitulo">Três passos, do primeiro registo ao dia a dia.</p>
+
+    <section class="passos">
+        <div class="passo">
+            <div class="numero">1</div>
+            <p><strong>Cria a conta</strong>Nome, utilizador, email e uma palavra-passe.</p>
+        </div>
+        <div class="passo">
+            <div class="numero">2</div>
+            <p><strong>Regista o rosto</strong>Uma fotografia pela câmara, com o teu consentimento. Fica guardado o código do rosto, não a fotografia.</p>
+        </div>
+        <div class="passo">
+            <div class="numero">3</div>
+            <p><strong>Entra e usa</strong>Da próxima vez basta olhar para a câmara — e falar com a Maiia.</p>
+        </div>
+    </section>
+
+    <section class="final">
+        <h2>Pronto para entrar?</h2>
+        <div class="acoes">
+            <a class="botao principal" href="/entrar.html">Entrar com o rosto</a>
+            <a class="botao secundario" href="/cadastro">Criar conta</a>
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    SmartAccess · reconhecimento facial, voz e automação · projecto Maiia
+</footer>
 
 </body>
 </html>
