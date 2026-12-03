@@ -50,20 +50,32 @@ def mostrar_portas():
 
 
 def pegar_comando(cursor):
-    """Reserva o comando pendente mais antigo (saltando os que outro processo pegou)."""
+    """Reserva o comando pendente mais antigo e marca-o `enviado`."""
 
     cursor.execute(
         """
         SELECT id, comando
         FROM comandos
-        WHERE dispositivo = 'lampadas' AND estado = 'pendente'
+        WHERE dispositivo = 'esp32-1' AND estado = 'pendente'
         ORDER BY id
         LIMIT 1
         FOR UPDATE SKIP LOCKED
         """
     )
 
-    return cursor.fetchone()
+    registo = cursor.fetchone()
+
+    if registo is not None:
+        cursor.execute(
+            """
+            UPDATE comandos
+               SET estado = 'enviado', enviado_em = now()
+             WHERE id = %s
+            """,
+            (registo["id"],)
+        )
+
+    return registo
 
 
 def fechar_comando(conexao, cursor, comando_id, estado, detalhe=None):
@@ -114,12 +126,12 @@ def main():
             print(f"[ponte] comando #{comando_id}: {comando}")
 
             try:
-                resposta = arduino.enviar_comando(comando)
+                resposta = arduino.enviar_serial(comando)
                 fechar_comando(conexao, cursor, comando_id, "executado", str(resposta))
                 print(f"[ponte] ok: {resposta}")
 
             except Exception as erro:
-                fechar_comando(conexao, cursor, comando_id, "erro", str(erro)[:300])
+                fechar_comando(conexao, cursor, comando_id, "falhou", str(erro)[:300])
                 print(f"[ponte] falhou: {erro}")
                 mostrar_portas()
 

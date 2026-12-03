@@ -6,9 +6,9 @@ ficheiros de configuração já estão no repo.
 ```
 Site (Vercel)  ──/api/*──▶  API (Fly)  ──▶  Supabase (Postgres)
                                   │
-                                  └─ escreve em `comandos`
+                                  └─ escreve em `comandos` (pendente)
                                           ▼
-                              ESP32 (Realtime) ── série ──▶ Arduino Uno
+              ESP32 (polling com DEVICE_TOKEN) ── série ──▶ Arduino Uno
 ```
 
 ---
@@ -83,8 +83,8 @@ Tudo o resto — schema, Dockerfile, `fly.toml`, migração do MySQL, painel —
 
 ## Ainda por fazer
 
-- **Firmware do ESP32** — é o próximo passo: WiFi + Realtime na tabela
-  `comandos`, e UART para o Arduino Uno.
+- **Firmware do ESP32** — é o próximo passo: WiFi + polling a
+  `GET /api/dispositivo/pendente` com `DEVICE_TOKEN`, e UART para o Arduino Uno.
 - ~~Listener local~~ — feito: `ponte_local.py`, na raiz do repo. Corre no PC onde
   o Arduino está ligado e leva os comandos do Supabase à porta USB
   (`python ponte_local.py --porta COM3`).

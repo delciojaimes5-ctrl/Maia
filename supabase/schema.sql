@@ -40,24 +40,25 @@ create index if not exists embeddings_faciais_usuario_idx
     on embeddings_faciais (usuario_id, modelo);
 
 -- ---------------------------------------------------------
--- Bus de comandos: o painel (via API) escreve, o ESP32 lê.
--- Com Realtime ligado, o ESP32 reage em menos de 1 segundo.
+-- Fila de comandos: a API escreve, o ESP32 vem buscar.
+-- Estados: pendente -> enviado -> executado | falhou
 -- ---------------------------------------------------------
 create table if not exists comandos (
     id           bigint generated always as identity primary key,
-    dispositivo  text        not null default 'lampadas',
+    dispositivo  text        not null default 'esp32-1',
     comando      text        not null,
     estado       text        not null default 'pendente'
-                 check (estado in ('pendente', 'executado', 'erro')),
+                 check (estado in ('pendente', 'enviado', 'executado', 'falhou')),
     origem       text,                      -- 'painel', 'voz', 'api'
+    usuario_id   bigint,
     detalhe      text,
     criado_em    timestamptz not null default now(),
+    enviado_em   timestamptz,
     executado_em timestamptz
 );
 
-create index if not exists comandos_pendentes_idx
-    on comandos (dispositivo, criado_em desc)
-    where estado = 'pendente';
+create index if not exists comandos_fila_idx
+    on comandos (dispositivo, estado, id);
 
 -- ---------------------------------------------------------
 -- Eventos / logs
@@ -78,43 +79,16 @@ alter table embeddings_faciais enable row level security;
 alter table comandos           enable row level security;
 alter table eventos            enable row level security;
 
--- A API (service_role) passa por cima do RLS; não precisa de política.
--- O painel e o ESP32 usam a chave anon e só podem o que está abaixo.
-
--- O ESP32 lê os comandos pendentes...
-drop policy if exists comandos_leitura_dispositivo on comandos;
-create policy comandos_leitura_dispositivo
-    on comandos for select
-    to anon
-    using (true);
-
--- ...e só pode fechar um comando que estava pendente.
-drop policy if exists comandos_fecho_dispositivo on comandos;
-create policy comandos_fecho_dispositivo
-    on comandos for update
-    to anon
-    using (estado = 'pendente')
-    with check (estado in ('executado', 'erro'));
-
--- O ESP32 pode registar eventos.
-drop policy if exists eventos_escrita_dispositivo on eventos;
-create policy eventos_escrita_dispositivo
-    on eventos for insert
-    to anon
-    with check (true);
-
--- usuarios e embeddings_faciais: sem políticas para anon, ficam inacessíveis
--- pela chave pública. Só a API (service_role) lhes chega.
+-- Ninguém acede a estas tabelas por fora: a API chega-lhes pela ligação
+-- directa (DB_URL) e o ESP32 fala com a API, não com o Supabase.
+-- Por isso não há políticas nem GRANTs para `anon`/`authenticated`.
+revoke all on public.usuarios           from anon, authenticated;
+revoke all on public.embeddings_faciais from anon, authenticated;
+revoke all on public.comandos           from anon, authenticated;
+revoke all on public.eventos            from anon, authenticated;
+revoke all on all sequences in schema public from anon, authenticated;
 
 -- =========================================================
--- Realtime na tabela de comandos
+-- Nota: o ESP32 já não usa Realtime. Faz polling a
+-- GET /api/dispositivo/pendente com o token do dispositivo.
 -- =========================================================
-do $$
-begin
-    if not exists (
-        select 1 from pg_publication_tables
-        where pubname = 'supabase_realtime' and tablename = 'comandos'
-    ) then
-        alter publication supabase_realtime add table comandos;
-    end if;
-end $$;

@@ -1,5 +1,6 @@
 
 import os
+import secrets
 from pathlib import Path
 
 import cv2
@@ -20,7 +21,12 @@ from flask_cors import CORS
 from werkzeug.security import generate_password_hash
 
 from banco.conexao import obter_conexao
-from banco.comandos import criar_comando, ultimos_comandos
+from banco.comandos import (
+    confirmar_comando,
+    estado_lampadas as consultar_estado_lampadas,
+    pegar_pendente,
+    ultimos_comandos
+)
 from banco.embeddings import guardar_embedding
 from reconhecimento.reconhecedor import ReconhecedorFacial
 
@@ -632,7 +638,11 @@ async def api_maiia_conversar():
         resultado = await processar_audio(
             arquivo,
             historico=historico,
-            executar_comando=arduino.enviar_comando,
+            executar_comando=lambda nome: arduino.enviar_comando(
+                nome,
+                origem="voz",
+                usuario_id=usuario_id
+            ),
             comando_pendente=comando_pendente
         )
 
@@ -755,41 +765,180 @@ def controlar_lampadas():
             "mensagem": "Comando inválido."
         }), 400
 
-    # 4. Enviar o comando
+    # 4. Deixar o comando na fila (ou enviar por USB, em modo serial)
     try:
-        if MODO_NUVEM:
-            # Escrito na tabela `comandos`; o ESP32 ou a Maiia local
-            # estão subscritos por Realtime e tratam de o executar.
-            registo = criar_comando(comando, origem="painel")
+        resultado = arduino.enviar_comando(
+            comando,
+            origem="painel",
+            usuario_id=usuario_id
+        )
+
+        if isinstance(resultado, dict) and "id" in resultado:
 
             return jsonify({
+                "ok": True,
                 "sucesso": True,
                 "comando": comando,
-                "modo": "nuvem",
-                "id": registo["id"],
-                "estado": registo["estado"]
+                "modo": "fila",
+                "id": resultado["id"],
+                "estado": resultado["estado"]
             }), 200
 
-        resposta = arduino.enviar_comando(comando)
-
         return jsonify({
+            "ok": True,
             "sucesso": True,
             "comando": comando,
-            "modo": "local",
-            "resposta": resposta
+            "modo": "serial",
+            "resposta": resultado
         }), 200
 
     except (ConnectionError, TimeoutError) as erro:
         return jsonify({
+            "ok": False,
             "sucesso": False,
             "mensagem": str(erro)
         }), 503
 
     except ValueError as erro:
         return jsonify({
+            "ok": False,
             "sucesso": False,
             "mensagem": str(erro)
         }), 400
+
+# =========================================================
+# FILA DO DISPOSITIVO (ESP32)
+# =========================================================
+
+def _token_dispositivo_valido():
+    """Compara o Bearer com DEVICE_TOKEN. None = não configurado."""
+
+    esperado = os.getenv("DEVICE_TOKEN", "").strip()
+
+    if not esperado:
+        return None
+
+    enviado = request.headers.get("Authorization", "").strip()
+
+    if enviado.lower().startswith("bearer "):
+        enviado = enviado[7:].strip()
+
+    return secrets.compare_digest(enviado, esperado)
+
+
+@app.route("/api/dispositivo/pendente", methods=["GET"])
+def dispositivo_pendente():
+    """O ESP32 pede o próximo comando; passa a `enviado`."""
+
+    valido = _token_dispositivo_valido()
+
+    if valido is None:
+        return jsonify({"erro": "Dispositivo não configurado."}), 503
+
+    if not valido:
+        return jsonify({"erro": "Token inválido."}), 401
+
+    dispositivo = request.args.get("dispositivo", "esp32-1").strip() or "esp32-1"
+
+    try:
+        comando = pegar_pendente(dispositivo)
+
+    except Exception:
+        app.logger.exception("Erro ao ler a fila de comandos.")
+
+        return jsonify({"erro": "Não foi possível ler a fila."}), 500
+
+    if not comando:
+        return "", 204
+
+    return jsonify({
+        "id": comando["id"],
+        "comando": comando["comando"],
+        "dispositivo": comando["dispositivo"],
+        "criado_em": comando["criado_em"]
+    }), 200
+
+
+@app.route("/api/dispositivo/confirmar", methods=["POST"])
+def dispositivo_confirmar():
+    """O ESP32 confirma se o Uno executou o comando."""
+
+    valido = _token_dispositivo_valido()
+
+    if valido is None:
+        return jsonify({"erro": "Dispositivo não configurado."}), 503
+
+    if not valido:
+        return jsonify({"erro": "Token inválido."}), 401
+
+    dados = request.get_json(silent=True)
+
+    if not isinstance(dados, dict):
+        return jsonify({"ok": False, "erro": "Pedido inválido."}), 400
+
+    try:
+        comando_id = int(dados.get("id"))
+
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "erro": "Id inválido."}), 400
+
+    ok = bool(dados.get("ok"))
+
+    try:
+        registo = confirmar_comando(comando_id, ok)
+
+    except Exception:
+        app.logger.exception("Erro ao confirmar comando.")
+
+        return jsonify({"ok": False, "erro": "Não foi possível confirmar."}), 500
+
+    if not registo:
+        return jsonify({
+            "ok": False,
+            "erro": "Comando não encontrado ou já confirmado."
+        }), 404
+
+    return jsonify({
+        "ok": True,
+        "id": registo["id"],
+        "estado": registo["estado"],
+        "executado_em": registo["executado_em"]
+    }), 200
+
+
+@app.route("/api/lampadas/estado", methods=["GET"])
+def lampadas_estado():
+    """Último estado conhecido de cada lâmpada, para os botões."""
+
+    if not session.get("autenticado_facial"):
+        return jsonify({
+            "ok": False,
+            "mensagem": "Autenticação facial necessária."
+        }), 401
+
+    usuario = buscar_usuario_por_id(session.get("usuario_id"))
+
+    if not usuario or usuario["estado"] != "ativo":
+        limpar_autenticacao_facial()
+
+        return jsonify({
+            "ok": False,
+            "mensagem": "Utilizador não autorizado."
+        }), 403
+
+    try:
+        dados = consultar_estado_lampadas()
+
+    except Exception:
+        app.logger.exception("Erro ao ler o estado das lâmpadas.")
+
+        return jsonify({
+            "ok": False,
+            "mensagem": "Não foi possível ler o estado."
+        }), 500
+
+    return jsonify({"ok": True, **dados}), 200
+
 
 # =========================================================
 # SAÚDE E ESTADO (para o Fly e para o painel)

@@ -1,4 +1,5 @@
 
+import os
 import serial
 import threading
 import time
@@ -14,6 +15,10 @@ class Arduino:
         self.porta = porta
         self.baudrate = baudrate
         self.timeout = timeout
+
+        # "serial" continua a falar com o Arduino por USB (para testar
+        # no computador); "fila" deixa o comando na tabela `comandos`.
+        self.modo = os.getenv("MODO_ARDUINO", "fila").strip().lower()
 
         self.conexao = None
         self.lock = threading.Lock()
@@ -45,7 +50,30 @@ class Arduino:
 
         self.conexao.reset_input_buffer()
 
-    def enviar_comando(self, comando):
+    def enviar_comando(self, comando, origem="painel", usuario_id=None):
+        """Deixa o comando na fila ou envia-o pela porta série.
+
+        O nome é o mesmo que a voz e o painel já chamam. Em modo `fila`
+        devolve o registo criado (com `id`); em modo `serial` devolve as
+        respostas do Arduino.
+        """
+
+        if comando not in self.comandos_permitidos:
+            raise ValueError("Comando Arduino inválido.")
+
+        if self.modo == "serial":
+            return self.enviar_serial(comando)
+
+        from banco.comandos import criar_comando
+
+        return criar_comando(
+            comando,
+            origem=origem,
+            usuario_id=usuario_id
+        )
+
+    def enviar_serial(self, comando):
+        """Envia directamente pela porta USB e espera a confirmação."""
 
         if comando not in self.comandos_permitidos:
             raise ValueError("Comando Arduino inválido.")
