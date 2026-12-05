@@ -1,0 +1,15 @@
+// Copia este ficheiro para "segredos.h" (na mesma pasta) e preenche.
+// NÃO enviar o segredos.h para o GitHub.
+
+#pragma once
+
+#define WIFI_SSID    "nome-da-tua-rede"
+#define WIFI_SENHA   "senha-do-wifi"
+
+// Sem barra no fim
+#define API_BASE     "https://maia-yl2ska.fly.dev"
+
+// O mesmo valor que está no Fly como segredo DEVICE_TOKEN.
+#define DEVICE_TOKEN "cola-aqui-o-token"
+
+#define DISPOSITIVO  "esp32-1"
