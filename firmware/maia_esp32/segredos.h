@@ -9,6 +9,6 @@
 
 // Token do dispositivo (o do Fly NÃO serve aqui).
 // É o segredo que o servidor espera em /api/dispositivo/*.
-#define DEVICE_TOKEN "m4uZSFFtD3VIz_udI9HGHDAgwHm85j-9fZSpZ773Dsw"
+#define DEVICE_TOKEN "MTxmljW5sBuro6iXVno4IbZ2Z6umQOHYuGaxE09NFV0"
 
 #define DISPOSITIVO  "esp32-1"
