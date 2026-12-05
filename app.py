@@ -5,7 +5,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from dispositivos.arduino import Arduino
+from dispositivos.lampadas import Lampadas
 from dotenv import load_dotenv
 from flask import (
     Flask,
@@ -64,9 +64,7 @@ CORS(
 )
 
 reconhecedor = ReconhecedorFacial()
-arduino = Arduino(
-    porta=os.getenv("PORTA_SERIE", "/dev/ttyACM0")
-)
+lampadas = Lampadas()
 RAIZ = Path(__file__).resolve().parent
 PASTA_AUDIO = RAIZ / "static" / "audio"
 PASTA_AUDIO.mkdir(parents=True, exist_ok=True)
@@ -638,7 +636,7 @@ async def api_maiia_conversar():
         resultado = await processar_audio(
             arquivo,
             historico=historico,
-            executar_comando=lambda nome: arduino.enviar_comando(
+            executar_comando=lambda nome: lampadas.enviar_comando(
                 nome,
                 origem="voz",
                 usuario_id=usuario_id
@@ -767,7 +765,7 @@ def controlar_lampadas():
 
     # 4. Deixar o comando na fila (ou enviar por USB, em modo serial)
     try:
-        resultado = arduino.enviar_comando(
+        resultado = lampadas.enviar_comando(
             comando,
             origem="painel",
             usuario_id=usuario_id

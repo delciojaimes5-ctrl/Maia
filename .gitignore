@@ -5,3 +5,4 @@ __pycache__/
 .env
 .idea/
 .pytest_cache/
+firmware/maia_esp32/segredos.h

@@ -173,7 +173,7 @@ def identificar_alvo_lampada(texto):
     return None
 
 def executar_comando_lampada(comando, executar_comando):
-    """Executa o comando e valida a confirmação do Arduino."""
+    """Executa o comando e valida a confirmação do ESP32."""
 
     respostas = {
         "LAMP1_ON": "A primeira lâmpada está ligada.",
@@ -195,10 +195,10 @@ def executar_comando_lampada(comando, executar_comando):
         return respostas[comando]
 
     except (ConnectionError, TimeoutError, OSError) as erro:
-        print(f"Erro de comunicação com Arduino: {erro}")
+        print(f"Erro de comunicação com ESP32: {erro}")
 
         return (
-            "Não consegui comunicar com o Arduino. "
+            "Não consegui comunicar com as lâmpadas. "
             "Verifica a ligação."
         )
 
